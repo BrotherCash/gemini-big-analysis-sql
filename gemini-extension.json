@@ -1,0 +1,31 @@
+{
+  "name": "big-analysis-sql",
+  "version": "1.0.0",
+  "description": "SQL-ассистент для базы Big Analysis (PostgreSQL) через Metabase MCP",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "metabase": {
+      "command": "npx",
+      "args": ["-y", "@cognitionai/metabase-mcp-server", "--read"],
+      "env": {
+        "METABASE_URL": "$METABASE_URL",
+        "METABASE_API_KEY": "$METABASE_API_KEY"
+      },
+      "timeout": 30000
+    }
+  },
+  "settings": [
+    {
+      "name": "Metabase URL",
+      "description": "Адрес вашего Metabase, например https://metabase.example.com (без слэша в конце)",
+      "envVar": "METABASE_URL"
+    },
+    {
+      "name": "Metabase API Key",
+      "description": "API-ключ из Metabase: Settings → Admin → Authentication → API Keys",
+      "envVar": "METABASE_API_KEY",
+      "sensitive": true
+    }
+  ],
+  "excludeTools": ["run_shell_command"]
+}
