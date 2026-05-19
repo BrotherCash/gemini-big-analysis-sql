@@ -1,7 +1,7 @@
 {
   "name": "big-analysis-sql",
-  "version": "1.0.0",
-  "description": "SQL-ассистент для базы Big Analysis (PostgreSQL) через Metabase MCP",
+  "version": "1.1.0",
+  "description": "SQL assistant for Big Analysis (PostgreSQL) via Metabase MCP with mode commands",
   "contextFileName": "GEMINI.md",
   "mcpServers": {
     "metabase": {
@@ -17,12 +17,12 @@
   "settings": [
     {
       "name": "Metabase URL",
-      "description": "Адрес вашего Metabase, например https://metabase.example.com (без слэша в конце)",
+      "description": "Your Metabase URL, e.g. https://metabase.example.com (no trailing slash)",
       "envVar": "METABASE_URL"
     },
     {
       "name": "Metabase API Key",
-      "description": "API-ключ из Metabase: Settings → Admin → Authentication → API Keys",
+      "description": "API key from Metabase: Settings > Admin > Authentication > API Keys",
       "envVar": "METABASE_API_KEY",
       "sensitive": true
     }

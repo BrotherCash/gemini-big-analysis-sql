@@ -6,6 +6,13 @@
 - 🔌 MCP-сервер [`@cognitionai/metabase-mcp-server`](https://github.com/CognitionAI/metabase-mcp-server) (read-only режим)
 - 📜 Системный промпт: ассистент возвращает чистый SQL по запросу на естественном языке
 - 📚 JSON-схема 24 таблиц `big_*` подгружается в контекст модели автоматически
+- ⚡ Slash-команды: `/sql:run`, `/sql:explain`, `/sql:check-schema`, `/sql:find-card`
+
+## ⚠️ Важно: область действия
+
+Системный промпт extension'а жёстко переключает Gemini в режим **«только SQL, без объяснений»**. Если оставить extension включённым глобально, *любая* сессия `gemini` — даже не связанная с аналитикой — будет вести себя как SQL-ассистент. На общие вопросы («объясни как работает rsync», «помоги с Python») ответы выйдут странными.
+
+**Поэтому установку рекомендуется ограничивать workspace'ом** — отдельной папкой, в которой ты работаешь с аналитикой OML. Шаги ниже это учитывают.
 
 ## Требования
 
@@ -15,10 +22,18 @@
 
 ## Установка
 
-### Вариант 1: из GitHub (рекомендуется)
+### Вариант 1: из GitHub, только в нужной папке (рекомендуется)
 
 ```bash
+# 1. Установить пакет (Gemini CLI положит его в ~/.gemini/extensions/)
 gemini extensions install https://github.com/BrotherCash/gemini-big-analysis-sql
+
+# 2. Сразу выключить глобально
+gemini extensions disable big-analysis-sql
+
+# 3. Перейти в рабочую папку и включить только тут
+cd ~/path/to/analytics
+gemini extensions enable big-analysis-sql --scope=workspace
 ```
 
 При установке Gemini CLI спросит:
@@ -30,10 +45,20 @@ gemini extensions install https://github.com/BrotherCash/gemini-big-analysis-sql
 
 Ключ хранится в системном keychain (не в открытом виде в файлах).
 
-### Вариант 2: локально (для тестов / правок)
+Теперь SQL-ассистент работает **только** при запуске `gemini` из `~/path/to/analytics` (или его подпапок). В других местах Gemini ведёт себя как обычно.
+
+### Вариант 2: глобально (если устраивает SQL-режим везде)
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/gemini-big-analysis-sql
+gemini extensions install https://github.com/BrotherCash/gemini-big-analysis-sql
+```
+
+Без шагов с `disable`/`enable --scope=workspace` extension активен в каждой сессии `gemini` независимо от папки.
+
+### Вариант 3: локально, для разработки extension'а
+
+```bash
+git clone https://github.com/BrotherCash/gemini-big-analysis-sql
 cd gemini-big-analysis-sql
 gemini extensions link .
 ```
@@ -49,13 +74,13 @@ gemini extensions link .
 
 ## Использование
 
-После установки запусти `gemini` и проверь, что extension активен:
+После установки перейди в рабочую папку и запусти `gemini`. Проверь, что extension активен:
 
 ```
 /extensions list
 ```
 
-Должна появиться запись `big-analysis-sql`. Если есть — задавай вопросы на русском:
+Должна появиться запись `big-analysis-sql` со статусом `enabled`. Если есть — задавай вопросы на русском:
 
 ```
 Покажи количество активных клиентов по филиалам за прошлый месяц
@@ -63,15 +88,46 @@ gemini extensions link .
 
 Ассистент вернёт SQL, потом можно попросить выполнить его через MCP-сервер Metabase.
 
+## Slash-команды
+
+По умолчанию (просто `gemini` + вопрос) ассистент работает в режиме «строгий SQL-only» — возвращает только код. Команды переключают режим под конкретную задачу:
+
+### `/sql:run <описание запроса>`
+Сгенерировать SQL **и сразу выполнить** через Metabase MCP, вернуть результат таблицей. Используй, когда нужны цифры, а не код.
+```
+/sql:run покажи топ-10 клиентов по платежам за прошлый месяц
+```
+
+### `/sql:explain <SQL>`
+Объяснить готовый SQL человеческим языком на русском, с бизнес-смыслом и предупреждениями о потенциальных проблемах.
+```
+/sql:explain SELECT c.name, SUM(p.amount) FROM big_analysis_clients c JOIN big_analysis_payments p ON p.client_id = c.client_id WHERE p.date >= '2025-01-01' GROUP BY c.name
+```
+
+### `/sql:check-schema <имя таблицы>`
+Сверить локальную `schema.md` с актуальной структурой таблицы в Metabase. Возвращает дельту и готовый JSON-патч.
+```
+/sql:check-schema big_analysis_orders
+```
+
+### `/sql:find-card <тема>`
+Найти существующие сохранённые вопросы в Metabase по теме, чтобы переиспользовать чей-то SQL вместо изобретения велосипеда.
+```
+/sql:find-card платежи по филиалам
+```
+
+Полный список доступен через `/help` после запуска `gemini`.
+
 ## Управление
 
 ```bash
-gemini extensions list                       # список установленных
-gemini extensions disable big-analysis-sql   # выключить (везде)
-gemini extensions disable big-analysis-sql --scope=workspace  # только в текущем проекте
-gemini extensions enable big-analysis-sql
-gemini extensions uninstall big-analysis-sql
-gemini extensions config big-analysis-sql    # сменить URL/API-ключ
+gemini extensions list                                          # список установленных
+gemini extensions enable  big-analysis-sql --scope=workspace    # включить в текущей папке
+gemini extensions disable big-analysis-sql --scope=workspace    # выключить в текущей папке
+gemini extensions enable  big-analysis-sql                      # включить везде
+gemini extensions disable big-analysis-sql                      # выключить везде
+gemini extensions uninstall big-analysis-sql                    # удалить пакет полностью
+gemini extensions config   big-analysis-sql                     # сменить URL/API-ключ
 ```
 
 ## Обновление схемы
@@ -88,7 +144,11 @@ gemini extensions update big-analysis-sql
 gemini-big-analysis-sql/
 ├── gemini-extension.json   # манифест: MCP-сервер + настройки
 ├── GEMINI.md               # системный промпт SQL-ассистента
-├── schema.md               # JSON-схема таблиц base Big Analysis
+├── schema.md               # JSON-схема таблиц базы Big Analysis
+├── commands/sql/           # slash-команды (/sql:run, /sql:explain, ...)
+│   ├── run.toml
+│   ├── explain.toml
+│   ├── check-schema.toml
+│   └── find-card.toml
 └── README.md               # этот файл
 ```
-
