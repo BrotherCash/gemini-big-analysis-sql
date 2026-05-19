@@ -18,10 +18,8 @@
 ### Вариант 1: из GitHub (рекомендуется)
 
 ```bash
-gemini extensions install https://github.com/YOUR_USERNAME/gemini-big-analysis-sql
+gemini extensions install https://github.com/BrotherCash/gemini-big-analysis-sql
 ```
-
-Замени `YOUR_USERNAME` на свой логин после форка/публикации репозитория.
 
 При установке Gemini CLI спросит:
 
